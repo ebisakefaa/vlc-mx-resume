@@ -20,20 +20,19 @@ jobs:
         run: |
           set -e
           INDEX_URL="https://artifacts.videolan.org/vlc/win64/"
-          FILE=$(curl -fsSL "$INDEX_URL" \
-            | python3 -c '
-import re, sys
-from datetime import datetime
-html = sys.stdin.read()
-matches = re.findall(r"href=\"(vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2))\"[^0-9]*(\d{2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2})", html)
-if matches:
-    matches.sort(key=lambda x: datetime.strptime(x[1], "%d-%b-%Y %H:%M"))
-    print(matches[-1][0])
-else:
-    plain = re.findall(r"vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2)", html)
-    if plain:
-        print(plain[-1])
-')
+          FILE=$(curl -fsSL "$INDEX_URL" | python3 -c '
+          import re, sys
+          from datetime import datetime
+          html = sys.stdin.read()
+          matches = re.findall(r"href=\"(vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2))\"[^0-9]*(\d{2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2})", html)
+          if matches:
+              matches.sort(key=lambda x: datetime.strptime(x[1], "%d-%b-%Y %H:%M"))
+              print(matches[-1][0])
+          else:
+              plain = re.findall(r"vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2)", html)
+              if plain:
+                  print(plain[-1])
+          ')
 
           if [ -z "$FILE" ]; then
             echo "ERROR: No prebuilt contribs found in $INDEX_URL"
