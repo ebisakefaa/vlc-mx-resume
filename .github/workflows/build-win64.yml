@@ -19,9 +19,13 @@ jobs:
         shell: bash
         run: |
           set -e
-          for dir in win64-ucrt-llvm win64-llvm; do
-            FILE=$(curl -fsSL "https://artifacts.videolan.org/vlc/${dir}/" \
-              | grep -oE 'vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.bz2' \
+          CANDIDATES=$(curl -fsSL "https://artifacts.videolan.org/vlc/" \
+            | grep -oE 'href="([^"]*win64[^"]*ucrt[^"]*|[^"]*ucrt[^"]*win64[^"]*)/"' \
+            | sed -E 's/href="([^"]+)\/"/\1/' || true)
+
+          for dir in $CANDIDATES win64-ucrt win64-llvm-ucrt ucrt-win64 win64-ucrt-llvm; do
+            FILE=$(curl -fsSL "https://artifacts.videolan.org/vlc/${dir}/" 2>/dev/null \
+              | grep -oE 'vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(zst|bz2)' \
               | tail -n 1 || true)
             if [ -n "$FILE" ]; then
               export VLC_PREBUILT_CONTRIBS_URL="https://artifacts.videolan.org/vlc/${dir}/${FILE}"
@@ -30,11 +34,13 @@ jobs:
             fi
           done
 
-          if [ -n "$VLC_PREBUILT_CONTRIBS_URL" ]; then
-            extras/package/win32/build.sh -a x86_64 -u -p
-          else
-            extras/package/win32/build.sh -a x86_64 -u
+          if [ -z "$VLC_PREBUILT_CONTRIBS_URL" ]; then
+            echo "ERROR: No prebuilt Win64 UCRT contribs found. Available win64 folders:"
+            curl -fsSL "https://artifacts.videolan.org/vlc/" | grep -oE 'href="[^"]*win64[^"]*"' | head -n 30 || true
+            exit 1
           fi
+
+          extras/package/win32/build.sh -a x86_64 -u -p
 
           BUILD_DIR=$(ls -d win64* | head -n 1)
           make -C "$BUILD_DIR" package-win32-zip
