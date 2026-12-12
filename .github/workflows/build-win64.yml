@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Build VLC 4.0 Win64 (Qt GUI)
         shell: bash
@@ -21,33 +23,51 @@ jobs:
           set -e
           git config --global --add safe.directory '*'
           git rev-parse --short HEAD > src/revision.txt
+
           INDEX_URL="https://artifacts.videolan.org/vlc/win64/"
-          FILE=$(curl -fsSL "$INDEX_URL" | python3 -c '
+          CONTRIB_SHA=$(extras/ci/get-contrib-sha.sh win64 2>/dev/null || true)
+          EXACT_URL="${INDEX_URL}vlc-contrib-x86_64-w64-mingw32-${CONTRIB_SHA}.tar.zst"
+
+          if [ -n "$CONTRIB_SHA" ] && curl -fsI "$EXACT_URL" >/dev/null 2>&1; then
+            export VLC_PREBUILT_CONTRIBS_URL="$EXACT_URL"
+          else
+            FILE=$(curl -fsSL "$INDEX_URL" | python3 -c '
           import re, sys
           from datetime import datetime
           html = sys.stdin.read()
-          matches = re.findall(r"href=\"(vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2))\"[^0-9]*(\d{2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2})", html)
-          if matches:
-              matches.sort(key=lambda x: datetime.strptime(x[1], "%d-%b-%Y %H:%M"))
-              print(matches[-1][0])
+          m1 = re.findall(r"href=\"(vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2))\"[^0-9]*(\d{2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2})", html)
+          m2 = re.findall(r"href=\"(vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2))\"[^0-9]*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})", html)
+          if m1:
+              m1.sort(key=lambda x: datetime.strptime(x[1], "%d-%b-%Y %H:%M"))
+              print(m1[-1][0])
+          elif m2:
+              m2.sort(key=lambda x: datetime.strptime(x[1], "%Y-%m-%d %H:%M"))
+              print(m2[-1][0])
           else:
               plain = re.findall(r"vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2)", html)
               if plain:
                   print(plain[-1])
           ')
-
-          if [ -z "$FILE" ]; then
-            echo "ERROR: No prebuilt contribs found in $INDEX_URL"
-            curl -fsSL "$INDEX_URL" | grep -oE 'href="[^"]*contrib[^"]*"' | head -n 20 || true
-            exit 1
+            if [ -z "$FILE" ]; then
+              echo "ERROR: No prebuilt contribs found in $INDEX_URL"
+              exit 1
+            fi
+            export VLC_PREBUILT_CONTRIBS_URL="${INDEX_URL}${FILE}"
           fi
 
-          export VLC_PREBUILT_CONTRIBS_URL="${INDEX_URL}${FILE}"
           echo "Using prebuilt contribs: $VLC_PREBUILT_CONTRIBS_URL"
 
           extras/package/win32/build.sh -a x86_64 -p
 
           BUILD_DIR=$(ls -d win64* | head -n 1)
+          MEDIALIB_DLL=$(find "$BUILD_DIR" -name "*medialib*.dll" | head -n 1 || true)
+          if [ -z "$MEDIALIB_DLL" ]; then
+            echo "ERROR: libmedialibrary_plugin.dll was not built!"
+            grep -i -C 4 "medialib" "$BUILD_DIR/config.log" | tail -n 40 || true
+            exit 1
+          fi
+          echo "Verified medialibrary plugin: $MEDIALIB_DLL"
+
           make -C "$BUILD_DIR" package-win32-zip
 
       - name: Upload Portable VLC Zip
