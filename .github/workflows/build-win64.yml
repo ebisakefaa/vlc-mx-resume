@@ -9,38 +9,42 @@ jobs:
   build-win64:
     runs-on: ubuntu-latest
     container:
-      image: registry.videolan.org/vlc-debian-llvm-ucrt:20260611225331
+      image: registry.videolan.org/vlc-debian-win64-posix:20261109074440
       options: --user root
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build VLC 4.0 Win64 (UCRT + Qt GUI)
+      - name: Build VLC 4.0 Win64 (Qt GUI)
         shell: bash
         run: |
           set -e
-          CANDIDATES=$(curl -fsSL "https://artifacts.videolan.org/vlc/" \
-            | grep -oE 'href="([^"]*win64[^"]*ucrt[^"]*|[^"]*ucrt[^"]*win64[^"]*)/"' \
-            | sed -E 's/href="([^"]+)\/"/\1/' || true)
+          INDEX_URL="https://artifacts.videolan.org/vlc/win64/"
+          FILE=$(curl -fsSL "$INDEX_URL" \
+            | python3 -c '
+import re, sys
+from datetime import datetime
+html = sys.stdin.read()
+matches = re.findall(r"href=\"(vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2))\"[^0-9]*(\d{2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2})", html)
+if matches:
+    matches.sort(key=lambda x: datetime.strptime(x[1], "%d-%b-%Y %H:%M"))
+    print(matches[-1][0])
+else:
+    plain = re.findall(r"vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(?:zst|bz2)", html)
+    if plain:
+        print(plain[-1])
+')
 
-          for dir in $CANDIDATES win64-ucrt win64-llvm-ucrt ucrt-win64 win64-ucrt-llvm; do
-            FILE=$(curl -fsSL "https://artifacts.videolan.org/vlc/${dir}/" 2>/dev/null \
-              | grep -oE 'vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.(zst|bz2)' \
-              | tail -n 1 || true)
-            if [ -n "$FILE" ]; then
-              export VLC_PREBUILT_CONTRIBS_URL="https://artifacts.videolan.org/vlc/${dir}/${FILE}"
-              echo "Using prebuilt contribs: $VLC_PREBUILT_CONTRIBS_URL"
-              break
-            fi
-          done
-
-          if [ -z "$VLC_PREBUILT_CONTRIBS_URL" ]; then
-            echo "ERROR: No prebuilt Win64 UCRT contribs found. Available win64 folders:"
-            curl -fsSL "https://artifacts.videolan.org/vlc/" | grep -oE 'href="[^"]*win64[^"]*"' | head -n 30 || true
+          if [ -z "$FILE" ]; then
+            echo "ERROR: No prebuilt contribs found in $INDEX_URL"
+            curl -fsSL "$INDEX_URL" | grep -oE 'href="[^"]*contrib[^"]*"' | head -n 20 || true
             exit 1
           fi
 
-          extras/package/win32/build.sh -a x86_64 -u -p
+          export VLC_PREBUILT_CONTRIBS_URL="${INDEX_URL}${FILE}"
+          echo "Using prebuilt contribs: $VLC_PREBUILT_CONTRIBS_URL"
+
+          extras/package/win32/build.sh -a x86_64 -p
 
           BUILD_DIR=$(ls -d win64* | head -n 1)
           make -C "$BUILD_DIR" package-win32-zip
