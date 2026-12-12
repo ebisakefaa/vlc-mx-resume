@@ -1,0 +1,45 @@
+﻿name: Build Custom VLC 4.0 Win64
+
+on:
+  push:
+    branches: [ "feat/mx-style-resume" ]
+  workflow_dispatch:
+
+jobs:
+  build-win64:
+    runs-on: ubuntu-latest
+    container:
+      image: registry.videolan.org/vlc-debian-llvm-ucrt:20260611225331
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build VLC 4.0 Win64 (UCRT + Qt GUI)
+        shell: bash
+        run: |
+          set -e
+          for dir in win64-ucrt-llvm win64-llvm; do
+            FILE=$(curl -fsSL "https://artifacts.videolan.org/vlc/${dir}/" \
+              | grep -oE 'vlc-contrib-x86_64-w64-mingw32-[a-f0-9]+\.tar\.bz2' \
+              | tail -n 1 || true)
+            if [ -n "$FILE" ]; then
+              export VLC_PREBUILT_CONTRIBS_URL="https://artifacts.videolan.org/vlc/${dir}/${FILE}"
+              echo "Using prebuilt contribs: $VLC_PREBUILT_CONTRIBS_URL"
+              break
+            fi
+          done
+
+          if [ -n "$VLC_PREBUILT_CONTRIBS_URL" ]; then
+            extras/package/win32/build.sh -a x86_64 -u -p
+          else
+            extras/package/win32/build.sh -a x86_64 -u
+          fi
+
+          BUILD_DIR=$(ls -d win64* | head -n 1)
+          make -C "$BUILD_DIR" package-win32-zip
+
+      - name: Upload Portable VLC Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: vlc-4.0-mx-resume-win64
+          path: win64*/vlc-*.zip
