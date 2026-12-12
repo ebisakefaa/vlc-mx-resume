@@ -57,6 +57,30 @@ jobs:
 
           echo "Using prebuilt contribs: $VLC_PREBUILT_CONTRIBS_URL"
 
+          python3 -c '
+          import re, sys
+          path = "extras/package/win32/build.sh"
+          with open(path, "r") as f:
+              text = f.read()
+          hook = """
+          echo "=== Checking medialibrary in prebuilt contribs ==="
+          ML_PC="$(pwd)/../x86_64-w64-mingw32/lib/pkgconfig"
+          PKG_CONFIG_LIBDIR="$ML_PC" pkg-config --modversion medialibrary || echo "medialibrary not found in prebuilt contribs"
+          if ! PKG_CONFIG_LIBDIR="$ML_PC" pkg-config --exists "medialibrary >= 0.14.0" "medialibrary < 0.15.0"; then
+              echo "=== Building medialibrary 0.14.1 from contrib ==="
+              rm -rf ../x86_64-w64-mingw32/include/medialibrary ../x86_64-w64-mingw32/lib/libmedialibrary* ../x86_64-w64-mingw32/lib/pkgconfig/medialibrary.pc
+              make .medialibrary
+          fi
+          """
+          new_text, count = re.subn(r"(?m)^([^\n#]*\bmake\b[^\n]*\bprebuilt\b[^\n]*)$", r"\1\n" + hook, text, count=1)
+          if count == 0:
+              print("WARNING: Could not find make prebuilt line in build.sh", file=sys.stderr)
+          else:
+              with open(path, "w") as f:
+                  f.write(new_text)
+              print("Patched build.sh to ensure medialibrary 0.14.1 is present")
+          '
+
           extras/package/win32/build.sh -a x86_64 -p
 
           BUILD_DIR=$(ls -d win64* | head -n 1)
