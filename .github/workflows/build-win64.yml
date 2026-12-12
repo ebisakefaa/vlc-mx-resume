@@ -19,6 +19,8 @@ jobs:
         shell: bash
         run: |
           set -e
+          git config --global --add safe.directory '*'
+          git rev-parse --short HEAD > src/revision.txt
           INDEX_URL="https://artifacts.videolan.org/vlc/win64/"
           FILE=$(curl -fsSL "$INDEX_URL" | python3 -c '
           import re, sys
