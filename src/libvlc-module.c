@@ -1,4 +1,4 @@
-/*****************************************************************************
+﻿/*****************************************************************************
  * libvlc-module.c: Options for the core (libvlc itself) module
  *****************************************************************************
  * Copyright (C) 1998-2009 VLC authors and VideoLAN
@@ -1357,6 +1357,8 @@ static const char *const mouse_wheel_texts[] = {
 #define SLOWER_KEY_LONGTEXT N_("Select the hotkey to use for slow motion playback.")
 #define RATE_NORMAL_KEY_TEXT N_("Normal rate")
 #define RATE_NORMAL_KEY_LONGTEXT N_("Select the hotkey to set the playback rate back to normal.")
+#define RATE_TOGGLE_2X_KEY_TEXT N_("Toggle 2x speed")
+#define RATE_TOGGLE_2X_KEY_LONGTEXT N_("Toggle playback speed between 2x and normal (1x).")
 #define RATE_FASTER_FINE_KEY_TEXT N_("Faster (fine)")
 #define RATE_FASTER_FINE_KEY_LONGTEXT N_("Select the hotkey to use for fast forward playback.")
 #define RATE_SLOWER_FINE_KEY_TEXT N_("Slower (fine)")
@@ -1567,15 +1569,15 @@ static const char *const mouse_wheel_texts[] = {
 #define UNCROP_RIGHT_KEY_TEXT N_("Uncrop one pixel from the right of the video")
 #define UNCROP_RIGHT_KEY_LONGTEXT N_("Uncrop one pixel from the right of the video")
 
-/* 360° Viewpoint */
-#define VIEWPOINT_FOV_IN_KEY_TEXT N_("Shrink the viewpoint field of view (360°)")
-#define VIEWPOINT_FOV_IN_KEY_LONGTEXT N_("Select the hotkey to use to shrink the viewpoint (360°) field of view.")
-#define VIEWPOINT_FOV_OUT_KEY_TEXT N_("Expand the viewpoint field of view (360°)")
-#define VIEWPOINT_FOV_OUT_KEY_LONGTEXT N_("Select the hotkey to use to expand the viewpoint (360°) field of view.")
-#define VIEWPOINT_ROLL_CLOCK_KEY_TEXT N_("Roll the viewpoint clockwise (360°)")
-#define VIEWPOINT_ROLL_CLOCK_KEY_LONGTEXT N_("Select the hotkey to use for viewpoint (360°) clockwise roll.")
-#define VIEWPOINT_ROLL_ANTICLOCK_KEY_TEXT N_("Roll the viewpoint anti-clockwise (360°)")
-#define VIEWPOINT_ROLL_ANTICLOCK_KEY_LONGTEXT N_("Select the hotkey to use for viewpoint (360°) anti-clockwise roll.")
+/* 360Â° Viewpoint */
+#define VIEWPOINT_FOV_IN_KEY_TEXT N_("Shrink the viewpoint field of view (360Â°)")
+#define VIEWPOINT_FOV_IN_KEY_LONGTEXT N_("Select the hotkey to use to shrink the viewpoint (360Â°) field of view.")
+#define VIEWPOINT_FOV_OUT_KEY_TEXT N_("Expand the viewpoint field of view (360Â°)")
+#define VIEWPOINT_FOV_OUT_KEY_LONGTEXT N_("Select the hotkey to use to expand the viewpoint (360Â°) field of view.")
+#define VIEWPOINT_ROLL_CLOCK_KEY_TEXT N_("Roll the viewpoint clockwise (360Â°)")
+#define VIEWPOINT_ROLL_CLOCK_KEY_LONGTEXT N_("Select the hotkey to use for viewpoint (360Â°) clockwise roll.")
+#define VIEWPOINT_ROLL_ANTICLOCK_KEY_TEXT N_("Roll the viewpoint anti-clockwise (360Â°)")
+#define VIEWPOINT_ROLL_ANTICLOCK_KEY_LONGTEXT N_("Select the hotkey to use for viewpoint (360Â°) anti-clockwise roll.")
 
 #define WALLPAPER_KEY_TEXT N_("Toggle wallpaper mode in video output")
 #define WALLPAPER_KEY_LONGTEXT N_( \
@@ -2331,6 +2333,7 @@ vlc_module_begin ()
 #   define KEY_FASTER             "Command+="
 #   define KEY_SLOWER             "Command+-"
 #   define KEY_RATE_NORMAL        NULL
+#   define KEY_RATE_TOGGLE_2X     "d"
 #   define KEY_RATE_FASTER_FINE   NULL
 #   define KEY_RATE_SLOWER_FINE   NULL
 #   define KEY_NEXT               "Command+Right"
@@ -2372,17 +2375,17 @@ vlc_module_begin ()
 #   define KEY_AUDIODELAY_DOWN    "f"
 #   define KEY_AUDIO_TRACK        "l"
 #   define KEY_SUBTITLE_TRACK     "s"
-#   define KEY_SUBTITLE_TOGGLE    "Shift+s"
+#   define KEY_SUBTITLE_TOGGLE    "c"
 #   define KEY_SUBTITLE_CONTROL_S "Command+Shift+v"
 #   define KEY_SUBTITLE_REVTRACK  "Alt+s"
 #   define KEY_PROGRAM_SID_NEXT   "x"
 #   define KEY_PROGRAM_SID_PREV   "Shift+x"
 #   define KEY_ASPECT_RATIO       "a"
-#   define KEY_CROP               "c"
+#   define KEY_CROP               NULL
 #   define KEY_TOGGLE_AUTOSCALE   "o"
 #   define KEY_SCALE_UP           "Alt+o"
 #   define KEY_SCALE_DOWN         "Shift+Alt+o"
-#   define KEY_DEINTERLACE        "d"
+#   define KEY_DEINTERLACE        NULL
 #   define KEY_DEINTERLACE_MODE   "Shift+d"
 #   define KEY_INTF_TOGGLE_FSC    "i"
 #   define KEY_INTF_BOSS          NULL
@@ -2407,7 +2410,7 @@ vlc_module_begin ()
 #   define KEY_CROP_RIGHT         "Alt+l"
 #   define KEY_UNCROP_RIGHT       "Alt+Shift+l"
 
-/* 360° Viewpoint */
+/* 360Â° Viewpoint */
 #   define KEY_VIEWPOINT_FOV_IN   "Page Up"
 #   define KEY_VIEWPOINT_FOV_OUT  "Page Down"
 
@@ -2457,6 +2460,7 @@ vlc_module_begin ()
 #   define KEY_FASTER             "+"
 #   define KEY_SLOWER             "-"
 #   define KEY_RATE_NORMAL        "="
+#   define KEY_RATE_TOGGLE_2X     "d"
 #   define KEY_RATE_FASTER_FINE   "]"
 #   define KEY_RATE_SLOWER_FINE   "["
 #ifdef _WIN32
@@ -2518,17 +2522,17 @@ vlc_module_begin ()
 
 #   define KEY_AUDIO_TRACK        "b"
 #   define KEY_SUBTITLE_TRACK     "v"
-#   define KEY_SUBTITLE_TOGGLE    "Shift+v"
+#   define KEY_SUBTITLE_TOGGLE    "c"
 #   define KEY_SUBTITLE_CONTROL_S "Ctrl+Shift+v"
 #   define KEY_SUBTITLE_REVTRACK  "Alt+v"
 #   define KEY_PROGRAM_SID_NEXT   "x"
 #   define KEY_PROGRAM_SID_PREV   "Shift+x"
 #   define KEY_ASPECT_RATIO       "a"
-#   define KEY_CROP               "c"
+#   define KEY_CROP               NULL
 #   define KEY_TOGGLE_AUTOSCALE   "o"
 #   define KEY_SCALE_UP           "Alt+o"
 #   define KEY_SCALE_DOWN         "Alt+Shift+o"
-#   define KEY_DEINTERLACE        "d"
+#   define KEY_DEINTERLACE        NULL
 #   define KEY_DEINTERLACE_MODE   "Shift+d"
 #   define KEY_INTF_TOGGLE_FSC    "i"
 #   define KEY_INTF_BOSS          NULL
@@ -2558,7 +2562,7 @@ vlc_module_begin ()
 #   define KEY_CROP_RIGHT         "Alt+f"
 #   define KEY_UNCROP_RIGHT       "Alt+Shift+f"
 
-/* 360° Viewpoint */
+/* 360Â° Viewpoint */
 #   define KEY_VIEWPOINT_FOV_IN   "Page Up"
 #   define KEY_VIEWPOINT_FOV_OUT  "Page Down"
 
@@ -2606,6 +2610,8 @@ vlc_module_begin ()
     add_key("key-slower", KEY_SLOWER, SLOWER_KEY_TEXT, SLOWER_KEY_LONGTEXT)
     add_key("key-rate-normal", KEY_RATE_NORMAL,
             RATE_NORMAL_KEY_TEXT, RATE_NORMAL_KEY_LONGTEXT)
+    add_key("key-rate-toggle-2x", KEY_RATE_TOGGLE_2X,
+            RATE_TOGGLE_2X_KEY_TEXT, RATE_TOGGLE_2X_KEY_LONGTEXT)
     add_key("key-rate-faster-fine", KEY_RATE_FASTER_FINE,
             RATE_FASTER_FINE_KEY_TEXT, RATE_FASTER_FINE_KEY_LONGTEXT)
     add_key("key-rate-slower-fine", KEY_RATE_SLOWER_FINE,

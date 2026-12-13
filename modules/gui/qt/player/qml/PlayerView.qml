@@ -1,4 +1,4 @@
-/*****************************************************************************
+﻿/*****************************************************************************
  * Copyright (C) 2024 VLC authors and VideoLAN
  *
  * This program is free software; you can redistribute it and/or modify
@@ -482,7 +482,7 @@ FocusScope {
                         onVlcWheelKey: (key) => MainCtx.sendVLCHotkey(key)
                     }
 
-                    // ── Two-panel lyrics layout ────────────────────────
+                    // â”€â”€ Two-panel lyrics layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                     Item {
                         id: leftSideParent
 
@@ -1283,9 +1283,9 @@ FocusScope {
 
         anchors {
             bottom: controlBar.visible ? controlBar.top : rootPlayer.bottom
-            right: parent.right
+            left: parent.left
             bottomMargin: VLCStyle.margin_normal
-            rightMargin: VLCStyle.applicationHorizontalMargin + VLCStyle.margin_normal
+            leftMargin: VLCStyle.applicationHorizontalMargin + VLCStyle.margin_normal
         }
 
         maxWidth: Math.min(rootPlayer.width - VLCStyle.applicationHorizontalMargin * 2 - VLCStyle.margin_large, VLCStyle.dp(480))

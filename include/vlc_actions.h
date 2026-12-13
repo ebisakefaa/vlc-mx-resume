@@ -1,4 +1,4 @@
-/*****************************************************************************
+﻿/*****************************************************************************
  * vlc_actions.h: handle vlc actions
  *****************************************************************************
  * Copyright (C) 2003-2016 VLC authors and VideoLAN
@@ -208,6 +208,7 @@ typedef enum vlc_action_id {
     ACTIONID_SUBTITLE_TEXT_SCALE_UP,
     /* input rate */
     ACTIONID_RATE_NORMAL,
+    ACTIONID_RATE_TOGGLE_2X,
     ACTIONID_RATE_SLOWER,
     ACTIONID_RATE_FASTER,
     ACTIONID_RATE_SLOWER_FINE,

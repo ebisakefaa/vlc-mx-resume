@@ -1,4 +1,4 @@
-/*****************************************************************************
+﻿/*****************************************************************************
  * hotkeys.c: Hotkey handling for vlc
  *****************************************************************************
  * Copyright (C) 2005-2009 the VideoLAN team
@@ -469,6 +469,12 @@ PLAYER_ACTION_HANDLER(Rate)
                 case ACTIONID_RATE_NORMAL:
                     rate = 1.f;
                     break;
+                case ACTIONID_RATE_TOGGLE_2X:
+                {
+                    float cur = vlc_player_GetRate(player);
+                    rate = (cur >= 1.95f && cur <= 2.05f) ? 1.f : 2.f;
+                    break;
+                }
                 case ACTIONID_RATE_SLOWER_FINE:
                 case ACTIONID_RATE_FASTER_FINE:
                 {
@@ -490,7 +496,19 @@ PLAYER_ACTION_HANDLER(Rate)
 PLAYER_ACTION_HANDLER(ToggleSubtitle)
 {
     VLC_UNUSED(action_id); VLC_UNUSED(intf);
-    vlc_player_ToggleSubtitle(player);
+    const struct vlc_player_track *track =
+        vlc_player_GetSelectedTrack(player, SPU_ES);
+    if (track != NULL)
+    {
+        vlc_player_UnselectTrack(player, track);
+    }
+    else if (vlc_player_GetTrackCount(player, SPU_ES) > 0)
+    {
+        const struct vlc_player_track *first =
+            vlc_player_GetTrackAt(player, SPU_ES, 0);
+        if (first != NULL)
+            vlc_player_SelectTrack(player, first, VLC_VOUT_ORDER_PRIMARY);
+    }
 }
 
 PLAYER_ACTION_HANDLER(ControlSubtitleSecondary)
