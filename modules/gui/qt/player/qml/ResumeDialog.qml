@@ -1,4 +1,4 @@
-/*****************************************************************************
+﻿/*****************************************************************************
  * Copyright (C) 2020 VLC authors and VideoLAN
  *
  * This program is free software; you can redistribute it and/or modify
@@ -59,6 +59,8 @@ FocusScope {
     }
 
     function hideResumePanel() {
+        if (!resumePanel.visible && !resumeTimeout.running)
+            return
         resumeTimeout.stop()
         resumePanel.visible = false
         Player.acknowledgeRestoreCallback()
@@ -73,7 +75,7 @@ FocusScope {
 
     Connections {
         target: Player
-        function onCanRestorePlaybackChanged() {
+        function onPlaybackRestoreQueried() {
             if (Player.canRestorePlayback) {
                 showResumePanel()
             } else {
