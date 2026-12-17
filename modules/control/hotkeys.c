@@ -472,7 +472,12 @@ PLAYER_ACTION_HANDLER(Rate)
                 case ACTIONID_RATE_TOGGLE_2X:
                 {
                     float cur = vlc_player_GetRate(player);
-                    rate = (cur >= 1.95f && cur <= 2.05f) ? 1.f : 2.f;
+                    if (cur >= 0.95f && cur <= 1.05f)
+                        rate = 1.5f;
+                    else if (cur >= 1.45f && cur <= 1.55f)
+                        rate = 2.f;
+                    else
+                        rate = 1.f;
                     break;
                 }
                 case ACTIONID_RATE_SLOWER_FINE:
@@ -496,18 +501,47 @@ PLAYER_ACTION_HANDLER(Rate)
 PLAYER_ACTION_HANDLER(ToggleSubtitle)
 {
     VLC_UNUSED(action_id); VLC_UNUSED(intf);
+    const size_t count = vlc_player_GetTrackCount(player, SPU_ES);
+    const size_t max_cycle = count < 5 ? count : 5;
     const struct vlc_player_track *track =
         vlc_player_GetSelectedTrack(player, SPU_ES);
-    if (track != NULL)
+
+    if (max_cycle == 0)
     {
-        vlc_player_UnselectTrack(player, track);
+        if (track != NULL)
+            vlc_player_UnselectTrack(player, track);
+        return;
     }
-    else if (vlc_player_GetTrackCount(player, SPU_ES) > 0)
+
+    if (track == NULL)
     {
         const struct vlc_player_track *first =
             vlc_player_GetTrackAt(player, SPU_ES, 0);
         if (first != NULL)
             vlc_player_SelectTrack(player, first, VLC_VOUT_ORDER_PRIMARY);
+        return;
+    }
+
+    size_t cur_idx = max_cycle;
+    for (size_t i = 0; i < max_cycle; ++i)
+    {
+        if (vlc_player_GetTrackAt(player, SPU_ES, i) == track)
+        {
+            cur_idx = i;
+            break;
+        }
+    }
+
+    if (cur_idx + 1 < max_cycle)
+    {
+        const struct vlc_player_track *next =
+            vlc_player_GetTrackAt(player, SPU_ES, cur_idx + 1);
+        if (next != NULL)
+            vlc_player_SelectTrack(player, next, VLC_VOUT_ORDER_PRIMARY);
+    }
+    else
+    {
+        vlc_player_UnselectTrack(player, track);
     }
 }
 
